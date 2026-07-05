@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Nourish</title>
+<style>
+  :root{
+    --bg:#13161b; --surface:#1b1f26; --surface2:#22272f; --line:#2c333d;
+    --ink:#eceef2; --muted:#8b94a1; --faint:#5b6470;
+    --green:#5fd0a0; --green-soft:#153027; --green-line:#265c49;
+    --gold:#e6b24a; --gold-soft:#3a3016; --gold-line:#5c4a1f;
+    --red:#e06b5e; --red-soft:#331d1b; --red-line:#5a2f2a;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","Roboto Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --r:14px; --tab-h:64px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45;
+    padding-bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 8px);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:520px;margin:0 auto;padding:0 16px}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+  .eyebrow{font:600 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(19,22,27,.86);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+  .topbar-in{display:flex;align-items:center;justify-content:space-between;height:56px}
+  .wordmark{font-family:var(--mono);font-weight:700;letter-spacing:.22em;font-size:13px}
+  .wordmark .dot{color:var(--green)}
+  .datestamp{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+
+  .view{display:none;padding-top:18px}
+  .view.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+  .head{margin-bottom:14px}
+  .head .title{font-family:var(--mono);font-weight:700;font-size:28px;letter-spacing:.02em;line-height:1}
+  .head .sub{color:var(--muted);font-size:13px;margin-top:7px}
+  .legend{font-size:11px;color:var(--faint);margin-top:9px;letter-spacing:.02em}
+  .legend b{color:var(--muted);font-weight:600}
+
+  .storage-warn{background:var(--red-soft);border:1px solid var(--red-line);color:#f0a89f;border-radius:var(--r);
+    padding:12px 14px;font-size:12.5px;margin:16px 0 2px;line-height:1.5}
+  .storage-warn b{color:#f6c3bc}
+
+  /* problem accordion */
+  .prob{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:11px;overflow:hidden}
+  .prob>summary{list-style:none;cursor:pointer;padding:14px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .prob>summary::-webkit-details-marker{display:none}
+  .prob .p-name{font-weight:650;font-size:16px}
+  .prob .p-right{display:flex;align-items:center;gap:9px}
+  .p-count{font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surface2);border:1px solid var(--line);padding:3px 8px;border-radius:999px}
+  .chev{color:var(--muted);font-family:var(--mono);transition:transform .2s ease}
+  .prob[open] .chev{transform:rotate(90deg)}
+  .p-body{padding:0 15px 8px}
+
+  .lever{background:var(--gold-soft);border:1px solid var(--gold-line);border-radius:10px;padding:11px 13px;margin:2px 0 12px}
+  .lever .k{font-family:var(--mono);font-size:10.5px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase}
+  .lever p{margin:5px 0 0;font-size:12.5px;color:#f0d79b;line-height:1.5}
+
+  .food{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid rgba(44,51,61,.55)}
+  .food:first-child{border-top:none}
+  .food.warn{align-items:flex-start}
+  .food-main{flex:1;min-width:0}
+  .food-name{font-size:14px;font-weight:550;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .cuisine{font-size:12px;line-height:1;padding:2px 5px;border-radius:5px;background:var(--surface2);border:1px solid var(--line)}
+  .food-why{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.4}
+  .rate{display:flex;align-items:center;gap:7px;margin-top:6px}
+  .bar{flex:1;max-width:120px;height:5px;border-radius:3px;background:var(--surface2);overflow:hidden}
+  .bar span{display:block;height:100%;background:linear-gradient(90deg,var(--green),#7ee0b8)}
+  .rate .num{font-family:var(--mono);font-size:11px;color:var(--green);letter-spacing:.03em}
+  .food.warn .food-name{color:var(--red)}
+  .avoid-tag{font-family:var(--mono);font-size:10px;color:var(--red);background:var(--red-soft);border:1px solid var(--red-line);padding:3px 7px;border-radius:6px;letter-spacing:.06em;white-space:nowrap}
+
+  .track{flex-shrink:0;border:1px solid var(--line);background:var(--surface2);color:var(--muted);
+    font-family:var(--mono);font-size:11px;letter-spacing:.03em;padding:8px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;min-width:82px;text-align:center}
+  .track.on{background:var(--green-soft);border-color:var(--green-line);color:var(--green)}
+
+  /* Today */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center}
+  .stat .v{font-family:var(--mono);font-weight:700;font-size:24px;line-height:1}
+  .stat .v.green{color:var(--green)} .stat .v.gold{color:var(--gold)}
+  .stat .l{font:600 9.5px/1.2 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:7px}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:15px;margin-bottom:13px}
+  .card h3{margin:0 0 3px;font-size:15px}
+  .card .csub{color:var(--muted);font-size:12px;margin:0 0 12px}
+  .prog{height:6px;background:var(--surface2);border-radius:999px;overflow:hidden;margin:4px 0 4px}
+  .prog span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),#7ee0b8);transition:width .3s}
+  .prog-l{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.05em;margin-top:6px}
+
+  .grp-label{font:600 10px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin:14px 0 4px}
+  .grp-label:first-child{margin-top:2px}
+  .check{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid rgba(44,51,61,.55)}
+  .check:first-of-type{border-top:none}
+  .cbox{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface2);color:transparent;
+    font-family:var(--mono);font-size:15px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+  .cbox.on{background:var(--green-soft);border-color:var(--green-line);color:var(--green)}
+  .check .cn{flex:1;font-size:14px}
+  .check.done .cn{color:var(--muted);text-decoration:line-through}
+  .untrack{border:none;background:none;color:var(--faint);font-family:var(--mono);font-size:16px;cursor:pointer;padding:4px 6px}
+
+  .empty{text-align:center;color:var(--faint);font-size:13px;padding:26px 10px;line-height:1.6}
+  .empty b{color:var(--muted)}
+
+  .water{display:flex;align-items:center;justify-content:space-between}
+  .water .wv{font-family:var(--mono);font-weight:700;font-size:22px}
+  .water .wv small{color:var(--muted);font-size:12px;font-weight:500}
+  .stepper{display:flex;align-items:center;gap:10px}
+  .stepbtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font-size:22px;cursor:pointer;font-family:var(--mono);display:flex;align-items:center;justify-content:center}
+  .protein-row{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .txtin{width:100%;height:44px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;color:var(--ink);
+    font-family:var(--mono);font-size:16px;text-align:center;padding:0 10px}
+  .txtin:focus{outline:none;border-color:var(--green)}
+  .ptarget{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+
+  .btn{width:100%;height:48px;border:none;border-radius:10px;background:var(--green);color:#0e1a15;font-weight:700;font-size:15px;cursor:pointer;font-family:var(--sans)}
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+  .btn+.btn{margin-top:8px}
+
+  .hist{margin-top:2px}
+  .hist-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid rgba(44,51,61,.55);font-family:var(--mono);font-size:12.5px}
+  .hist-item .d{color:var(--muted)}
+  .hist-item .m{color:var(--ink)}
+
+  .section-label{margin:20px 0 10px;display:flex;align-items:center;gap:10px}
+  .section-label .line{flex:1;height:1px;background:var(--line)}
+
+  .foot{color:var(--faint);font-size:11px;text-align:center;padding:20px 0 8px;line-height:1.6}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(19,22,27,.94);backdrop-filter:blur(12px);
+    border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:flex}
+  .tab{flex:1;height:var(--tab-h);background:none;border:none;cursor:pointer;color:var(--faint);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:var(--sans);
+    font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+  .tab svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7}
+  .tab.active{color:var(--green)}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 20px);
+    z-index:50;background:var(--surface2);border:1px solid var(--green-line);color:var(--green);font-family:var(--mono);font-size:12.5px;
+    padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:all .25s;letter-spacing:.03em;max-width:88%;text-align:center}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="wordmark">NOURISH<span class="dot">.</span></div>
+    <span class="datestamp" id="dateStamp">—</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="storageWarn" class="storage-warn" style="display:none">
+    ⚠ <b>This view isn't saving.</b> You're in a preview, which blocks storage. Open the hosted link or the downloaded file so your checklist persists. Use <b>Backup</b> on the Today tab as insurance.
+  </div>
+  <section id="view-today" class="view active"></section>
+  <section id="view-body" class="view"></section>
+  <section id="view-hair" class="view"></section>
+  <section id="view-skin" class="view"></section>
+  <section id="view-aging" class="view"></section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<nav class="tabbar">
+  <button class="tab active" data-view="today">
+    <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Today</button>
+  <button class="tab" data-view="body">
+    <svg viewBox="0 0 24 24"><path d="M3 12l3-3 4 4 5-7 6 6"/><path d="M3 19h18"/></svg>Body</button>
+  <button class="tab" data-view="hair">
+    <svg viewBox="0 0 24 24"><path d="M5 20c0-8 3-15 7-15s7 7 7 15"/><path d="M8 20c0-6 1.5-10 4-10s4 4 4 10"/></svg>Hair</button>
+  <button class="tab" data-view="skin">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9 10h.01M15 10h.01M9 15c1.5 1.2 4.5 1.2 6 0"/></svg>Skin</button>
+  <button class="tab" data-view="aging">
+    <svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12"/><path d="M7 3c0 5 10 6 10 9s-10 4-10 9"/><path d="M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>Aging</button>
+</nav>
+
+<script>
+"use strict";
+
+/* ---------- FOOD DATABASE ----------
+   r = strength of evidence /10 · cuisine: traditional origin · warn = avoid */
+const DATA = {
+  body:{label:"Body / Muscle", problems:[
+    {id:"muscle",label:"Build lean muscle",items:[
+      {n:"Chicken breast",r:9,why:"Lean complete protein, high leucine"},
+      {n:"Whole eggs",r:9,why:"Complete protein + choline"},
+      {n:"Fish (any)",r:8,why:"Lean protein + omega-3"},
+      {n:"Paneer / milk",r:8,why:"Slow-release casein protein"},
+      {n:"Dal + rice together",r:7,why:"Becomes a complete plant protein"},
+      {n:"Curd / hung curd",r:7,why:"Protein + gut probiotics"},
+      {n:"Whey (if you use it)",r:8,why:"Fast, convenient protein top-up"},
+      {n:"Soya chunks / tofu",r:7,why:"Complete veg protein"},
+    ]},
+    {id:"lean",label:"Lose fat / get lean",
+      lever:"The scale trend + a mild calorie deficit is the real lever. These foods make the deficit easier to hold.",items:[
+      {n:"Lean protein at every meal",r:8,why:"Protein is the most filling macro"},
+      {n:"Leafy greens & gourds",r:8,why:"High volume, very low calories"},
+      {n:"Whole fruit (not juice)",r:7,why:"Fibre + sweetness that satisfies"},
+      {n:"Millets — ragi, jowar, bajra",r:7,why:"Slow carbs, keep you full longer"},
+      {n:"Oats",r:7,why:"Fibre, steady energy pre-gym"},
+      {n:"Cut sugar & deep-fried",r:8,why:"Also fixes your HDL, liver & uric acid"},
+      {n:"Black coffee / green tea",r:6,why:"Mild appetite + metabolic nudge",cuisine:"🇨🇳"},
+    ]},
+    {id:"recovery",label:"Strength & recovery",items:[
+      {n:"Rice / potato / banana near gym",r:7,why:"Refills muscle glycogen"},
+      {n:"Protein spread across 4 meals",r:8,why:"~35g each drives repair"},
+      {n:"Oily fish / omega-3",r:6,why:"Anti-inflammatory recovery"},
+      {n:"Pumpkin seeds / dark chocolate",r:6,why:"Magnesium for sleep + muscle"},
+      {n:"Berries",r:5,why:"Mild recovery antioxidants"},
+      {n:"Water + a little salt",r:7,why:"Performance + cramp prevention"},
+    ]},
+    {id:"gut",label:"Gut health / clear waste",
+      lever:"No food 'detoxes' you — your liver & kidneys do, and both tested fine. Fibre + water + fermented foods + fewer processed/charred foods IS the real, evidence-based version. Skip 'detox teas'.",items:[
+      {n:"Fibre 30g+ (veg, legumes, millets)",r:9,why:"Feeds microbiome, moves waste through"},
+      {n:"Fermented: curd, idli/dosa, kanji",r:8,why:"Live probiotics for gut flora",cuisine:"🇮🇳"},
+      {n:"30+ different plants a week",r:8,why:"Microbiome diversity (Spector)"},
+      {n:"Cruciferous: cabbage, cauliflower, mustard greens",r:7,why:"Glucosinolates — the real protective veg"},
+      {n:"Prebiotics: onion, garlic, banana",r:7,why:"Feed the good bacteria"},
+      {n:"Turmeric + black pepper",r:5,why:"Anti-inflammatory (needs fat + pepper)",cuisine:"🇮🇳"},
+      {n:"Water 3L+",r:8,why:"Keeps things moving, prevents buildup"},
+    ]},
+  ]},
+  hair:{label:"Hair", problems:[
+    {id:"thinning",label:"Thinning",
+      lever:"If it's male-pattern (receding hairline / crown), food optimises the soil but won't beat genetics — that needs minoxidil ± a dermatologist. Your fixable nutritional levers are iron & B12.",items:[
+      {n:"Iron: moringa, methi, dates",r:8,why:"Get ferritin tested — low iron thins hair",cuisine:"🇮🇳"},
+      {n:"Red meat / liver (if you eat it)",r:8,why:"Most absorbable iron"},
+      {n:"Vitamin C with iron meals",r:7,why:"Roughly doubles iron absorption"},
+      {n:"B12: eggs, dairy, fish",r:7,why:"Your B12 was low-normal (237)"},
+      {n:"Enough protein",r:7,why:"Hair is protein — deficits shed it"},
+      {n:"Zinc: pumpkin seeds, chickpeas",r:6,why:"Follicle function"},
+    ]},
+    {id:"fall",label:"Hair fall / shedding",
+      lever:"Sudden shedding is usually stress, crash-dieting, or low ferritin. Don't over-cut calories, and protect sleep — your night shift works against this.",items:[
+      {n:"Iron / ferritin foods",r:8,why:"Top nutritional cause of shedding"},
+      {n:"Adequate calories + protein",r:7,why:"Crash diets trigger telogen shedding"},
+      {n:"Curry leaves",r:5,why:"Iron + traditional hair use",cuisine:"🇮🇳"},
+    ]},
+    {id:"dandruff",label:"Dandruff",
+      lever:"Dandruff is a fungus (Malassezia), not really a food issue — a ketoconazole shampoo 2×/week fixes it (topical, 9/10). Food is minor here.",items:[
+      {n:"Omega-3: fish, walnuts, flax",r:5,why:"Mild anti-inflammatory scalp support"},
+      {n:"Zinc foods",r:5,why:"Some anti-dandruff role"},
+      {n:"Less sugar / refined carbs",r:4,why:"May feed the yeast"},
+    ]},
+    {id:"dry",label:"Dryness / damaged",items:[
+      {n:"Coconut oil pre-wash (apply)",r:7,why:"Proven to cut hair protein loss",cuisine:"🇮🇳"},
+      {n:"Omega-3 fats",r:7,why:"Scalp & strand moisture"},
+      {n:"Ghee, nuts, olive oil",r:6,why:"Healthy fats feed the hair"},
+      {n:"Argan oil (apply)",r:6,why:"Vitamin E, smoothing",cuisine:"🇲🇦"},
+      {n:"He Shou Wu / Fo-Ti",r:0,why:"TCM 'hair' herb linked to liver injury — risky with your ALT/bilirubin",cuisine:"🇨🇳",warn:true},
+    ]},
+  ]},
+  skin:{label:"Skin", problems:[
+    {id:"oily",label:"Oily skin / breakouts",
+      lever:"Topicals (salicylic acid, niacinamide) do the heavy lifting. Food is supporting.",items:[
+      {n:"Cut sugar & high-GI carbs",r:7,why:"High-GI + dairy are linked to acne"},
+      {n:"Zinc: pumpkin seeds, chickpeas",r:6,why:"Helps regulate oil"},
+      {n:"Omega-3",r:6,why:"Calms inflammation"},
+      {n:"Cooling foods: cucumber, coconut water, coriander",r:4,why:"Ayurvedic pitta-balancing",cuisine:"🇮🇳"},
+      {n:"Green tea",r:5,why:"Antioxidant, mild sebum help",cuisine:"🇨🇳"},
+      {n:"Rhassoul clay mask (apply)",r:4,why:"Traditional oil-absorbing clay",cuisine:"🇲🇦"},
+    ]},
+    {id:"dull",label:"Dull / uneven tone",
+      lever:"Daily sunscreen prevents new uneven pigment — it out-performs any food for tone.",items:[
+      {n:"Amla",r:8,why:"Vitamin C powerhouse — brightness + collagen",cuisine:"🇮🇳"},
+      {n:"Guava / citrus / capsicum",r:8,why:"High vitamin C"},
+      {n:"Colourful veg (polyphenols)",r:7,why:"Antioxidant glow"},
+      {n:"Tomatoes (lycopene)",r:6,why:"Mild internal sun defence"},
+      {n:"Water 3L+",r:6,why:"Hydration = clarity"},
+    ]},
+    {id:"circles",label:"Dark circles",
+      lever:"Sleep is the #1 lever — and your night shift is the biggest thing working against it. Food is modest here; genetics + sleep dominate.",items:[
+      {n:"Iron foods (if ferritin low)",r:6,why:"Low iron deepens circles"},
+      {n:"Vitamin C + K: citrus, greens",r:5,why:"Capillary + brightness support"},
+      {n:"Water",r:5,why:"Dehydration darkens the shadow"},
+    ]},
+  ]},
+  aging:{label:"Anti-aging", problems:[
+    {id:"lines",label:"Fine lines & wrinkles",
+      lever:"Straight truth: daily SUNSCREEN (10/10) beats every food combined, and a retinoid (8/10) is #2. Food is the supporting cast here.",items:[
+      {n:"Oily fish / omega-3",r:7,why:"Skin barrier + anti-inflammatory"},
+      {n:"Vitamin C: amla, guava",r:7,why:"Builds collagen",cuisine:"🇮🇳"},
+      {n:"Cut sugar + avoid charring/frying",r:7,why:"Anti-glycation — sugar ages skin"},
+      {n:"Olive oil",r:7,why:"Polyphenols + healthy fat",cuisine:"🇲🇦"},
+      {n:"Green tea",r:7,why:"Well-evidenced antioxidant",cuisine:"🇨🇳"},
+    ]},
+    {id:"collagen",label:"Firmness / collagen",items:[
+      {n:"Vitamin C foods",r:8,why:"Required cofactor to build collagen"},
+      {n:"Collagen peptides",r:6,why:"Decent trials for elasticity"},
+      {n:"Adequate protein",r:7,why:"Raw material for skin"},
+      {n:"Nuts & seeds (copper, zinc)",r:5,why:"Collagen cross-linking minerals"},
+      {n:"Bone broth",r:4,why:"Some glycine/collagen — mild",cuisine:"🇨🇳"},
+    ]},
+    {id:"longevity",label:"Cellular aging / longevity",
+      lever:"No single 'longevity food' exists (ignore resveratrol hype, 3/10). The pattern wins: mostly plants, enough protein, healthy fats, minimal processed food, a healthy body-fat — plus sleep and training.",items:[
+      {n:"Cut ultra-processed food",r:8,why:"Biggest dietary aging lever"},
+      {n:"Diverse plants: berries, EVOO, veg",r:7,why:"Attia / Longo aligned"},
+      {n:"Legumes + cruciferous",r:7,why:"Fibre + protective compounds"},
+      {n:"Omega-3",r:7,why:"Anti-inflammatory aging support"},
+      {n:"Green tea",r:7,why:"Antioxidant staple",cuisine:"🇨🇳"},
+      {n:"Goji / red dates (jujube)",r:4,why:"Nutrient-dense; modest claims",cuisine:"🇨🇳"},
+      {n:"Black sesame (til)",r:4,why:"Calcium/iron/fats; greying claim is weak",cuisine:"🇮🇳"},
+    ]},
+  ]},
+};
+const DOMAIN_LABEL={body:"Body",hair:"Hair",skin:"Skin",aging:"Aging"};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAYNAME=["SUN","MON","TUE","WED","THU","FRI","SAT"];
+const WATER_GOAL=12; // ~250ml glasses ≈ 3L
+
+/* ---------- STATE ---------- */
+const LS="rv_nourish_v1";
+let state=load();
+const STORAGE_OK=(function(){try{const k="__rv_probe__";localStorage.setItem(k,"1");const v=localStorage.getItem(k);localStorage.removeItem(k);return v==="1";}catch(e){return false;}})();
+function load(){try{const s=JSON.parse(localStorage.getItem(LS));if(s&&s.tracked)return s;}catch(e){}
+  return {tracked:[],daily:{}};}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state));return true;}catch(e){const w=document.getElementById("storageWarn");if(w)w.style.display="block";return false;}}
+
+function todayKey(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function fmtShort(iso){const p=iso.split("-");return parseInt(p[2])+" "+MON[parseInt(p[1])-1];}
+function today(){const tk=todayKey();state.daily[tk]=state.daily[tk]||{done:[],water:0,protein:null};return state.daily[tk];}
+function isTracked(n){return state.tracked.some(t=>t.n===n);}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;");}
+
+/* ---------- DOMAIN TABS ---------- */
+function renderDomain(dom){
+  const d=DATA[dom];const el=document.getElementById("view-"+dom);
+  let html=`<div class="head"><div class="eyebrow">Pick your issue</div>
+    <div class="title mono">${d.label.toUpperCase()}</div>
+    <div class="sub">Tap a problem to see the foods that target it. Tap <b style="color:var(--green)">Track</b> to add a food to your daily checklist.</div>
+    <div class="legend"><b>x/10</b> = strength of evidence &nbsp;·&nbsp; 🇮🇳 Ayurvedic &nbsp; 🇲🇦 Moroccan &nbsp; 🇨🇳 Chinese</div></div>`;
+  d.problems.forEach((p,pi)=>{
+    let foods="";
+    p.items.forEach(it=>{
+      if(it.warn){
+        foods+=`<div class="food warn">
+          <div class="food-main"><div class="food-name">⚠ ${it.n} ${it.cuisine?`<span class="cuisine">${it.cuisine}</span>`:""}</div>
+            <div class="food-why">${it.why}</div></div>
+          <span class="avoid-tag">AVOID</span></div>`;
+      }else{
+        const on=isTracked(it.n);
+        foods+=`<div class="food">
+          <div class="food-main">
+            <div class="food-name">${it.n} ${it.cuisine?`<span class="cuisine">${it.cuisine}</span>`:""}</div>
+            <div class="food-why">${it.why}</div>
+            <div class="rate"><div class="bar"><span style="width:${it.r*10}%"></span></div><span class="num">${it.r}/10</span></div>
+          </div>
+          <button class="track ${on?'on':''}" data-n="${esc(it.n)}" data-dom="${dom}">${on?'✓ Tracking':'＋ Track'}</button>
+        </div>`;
+      }
+    });
+    html+=`<details class="prob" ${pi===0?'open':''}>
+      <summary><span class="p-name">${p.label}</span>
+        <span class="p-right"><span class="p-count">${p.items.filter(x=>!x.warn).length} foods</span><span class="chev">›</span></span></summary>
+      <div class="p-body">${p.lever?`<div class="lever"><div class="k">The honest #1 lever</div><p>${p.lever}</p></div>`:""}${foods}</div>
+    </details>`;
+  });
+  el.innerHTML=html;
+  el.querySelectorAll(".track").forEach(b=>b.addEventListener("click",()=>{
+    const n=b.getAttribute("data-n"),dm=b.getAttribute("data-dom");
+    if(isTracked(n)){state.tracked=state.tracked.filter(t=>t.n!==n);b.classList.remove("on");b.textContent="＋ Track";toast("Removed from daily list");}
+    else{state.tracked.push({n,dom:dm});b.classList.add("on");b.textContent="✓ Tracking";toast("Added to Today ✓");}
+    save();
+  }));
+}
+
+/* ---------- TODAY ---------- */
+function renderToday(){
+  const el=document.getElementById("view-today");
+  const t=today();const tk=todayKey();
+  const totalDays=Object.keys(state.daily).filter(k=>(state.daily[k].done||[]).length>0||state.daily[k].water>0).length;
+  const eaten=t.done.length,tracked=state.tracked.length;
+  const pct=tracked?Math.round(eaten/tracked*100):0;
+
+  let groups="";
+  if(tracked===0){
+    groups=`<div class="empty"><b>No foods tracked yet.</b><br>Go to the Body, Hair, Skin or Aging tabs, pick your issues, and tap <b style="color:var(--green)">＋ Track</b> on the foods you want to eat. They'll show up here as a daily checklist.</div>`;
+  }else{
+    ["body","hair","skin","aging"].forEach(dom=>{
+      const items=state.tracked.filter(x=>x.dom===dom);
+      if(!items.length)return;
+      let rows="";
+      items.forEach(it=>{
+        const done=t.done.indexOf(it.n)>=0;
+        rows+=`<div class="check ${done?'done':''}">
+          <button class="cbox ${done?'on':''}" data-n="${esc(it.n)}">✓</button>
+          <span class="cn">${it.n}</span>
+          <button class="untrack" data-un="${esc(it.n)}" title="Remove">×</button></div>`;
+      });
+      groups+=`<div class="grp-label">${DOMAIN_LABEL[dom]}</div>${rows}`;
+    });
+  }
+
+  el.innerHTML=`
+    <div class="head"><div class="eyebrow">${DAYNAME[new Date().getDay()]} · your daily plan</div>
+      <div class="title mono">TODAY</div>
+      <div class="sub">Check off what you actually ate. Build the list from the other tabs.</div></div>
+
+    <div class="stats">
+      <div class="stat"><div class="v green mono">${eaten}<small style="color:var(--muted);font-size:14px">/${tracked}</small></div><div class="l">Foods hit</div></div>
+      <div class="stat"><div class="v mono">${t.water}<small style="color:var(--muted);font-size:13px">/${WATER_GOAL}</small></div><div class="l">Water · glasses</div></div>
+      <div class="stat"><div class="v gold mono">${t.protein!=null?t.protein:"—"}</div><div class="l">Protein · g</div></div>
+    </div>
+
+    <div class="card">
+      <h3>Today's targets</h3>
+      <p class="csub">${tracked?`${eaten} of ${tracked} eaten`:"Add foods from the other tabs"}</p>
+      <div class="prog"><span id="pbar" style="width:${pct}%"></span></div>
+      <div class="prog-l">${pct}% of your list</div>
+      <div id="checks">${groups}</div>
+    </div>
+
+    <div class="card">
+      <h3>Water & protein</h3>
+      <p class="csub">Targets: ~3L water · 150g protein (floor 140).</p>
+      <div class="water">
+        <div class="wv mono">${t.water} <small>glasses ≈ ${(t.water*0.25).toFixed(2)} L</small></div>
+        <div class="stepper"><button class="stepbtn" id="wminus">−</button><button class="stepbtn" id="wplus">+</button></div>
+      </div>
+      <div class="protein-row">
+        <input class="txtin" id="pin" inputmode="numeric" placeholder="log grams" value="${t.protein!=null?t.protein:""}">
+        <span class="ptarget">/ 150 g</span>
+      </div>
+    </div>
+
+    <button class="btn" id="genBtn">Copy today's plan request for AI</button>
+    <button class="btn ghost" id="clearBtn">Clear today's checks</button>
+
+    ${totalDays?`<div class="section-label"><span class="eyebrow">History</span><span class="line"></span></div>
+      <div class="card" style="margin-bottom:0"><div class="hist">${
+        Object.keys(state.daily).sort().reverse().slice(0,14).filter(k=>(state.daily[k].done||[]).length||state.daily[k].water).map(k=>{
+          const dd=state.daily[k];return `<div class="hist-item"><span class="d">${fmtShort(k)}</span>
+            <span class="m">${(dd.done||[]).length} foods · ${dd.water||0} water${dd.protein?` · ${dd.protein}g`:""}</span></div>`;
+        }).join("")
+      }</div></div>`:""}
+
+    <div class="section-label"><span class="eyebrow">Data</span><span class="line"></span></div>
+    <div class="card" style="margin-bottom:0">
+      <p class="csub" style="margin:0 0 12px">Your list & checks live only on this device. Back up before switching phones — or if a preview keeps wiping data.</p>
+      <button class="btn ghost" id="bkp">Copy backup code</button>
+      <button class="btn ghost" id="rst">Restore from code</button>
+    </div>
+    <div class="foot">Built for Revanth · recomp phase · pair with Load Ledger</div>`;
+
+  // checkbox toggles
+  el.querySelectorAll(".cbox").forEach(b=>b.addEventListener("click",()=>{
+    const n=b.getAttribute("data-n");const d=today();const i=d.done.indexOf(n);
+    if(i>=0)d.done.splice(i,1);else d.done.push(n);save();renderToday();
+  }));
+  el.querySelectorAll(".untrack").forEach(b=>b.addEventListener("click",()=>{
+    const n=b.getAttribute("data-un");state.tracked=state.tracked.filter(x=>x.n!==n);
+    const d=today();d.done=d.done.filter(x=>x!==n);save();renderToday();toast("Removed from list");
+  }));
+  // water
+  el.querySelector("#wplus").addEventListener("click",()=>{today().water++;save();renderToday();});
+  el.querySelector("#wminus").addEventListener("click",()=>{const d=today();if(d.water>0)d.water--;save();renderToday();});
+  // protein
+  el.querySelector("#pin").addEventListener("input",e=>{const v=parseInt(e.target.value);today().protein=(v>=0)?v:null;save();
+    const stat=document.querySelector(".stat .v.gold");if(stat)stat.textContent=(v>=0)?v:"—";});
+  // generate prompt
+  el.querySelector("#genBtn").addEventListener("click",copyPlanPrompt);
+  el.querySelector("#clearBtn").addEventListener("click",()=>{today().done=[];save();renderToday();toast("Checks cleared");});
+  // backup / restore
+  el.querySelector("#bkp").addEventListener("click",()=>{
+    const code=btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    copyText(code,"Backup code copied — paste it somewhere safe","Copy this backup code and keep it safe:");
+  });
+  el.querySelector("#rst").addEventListener("click",()=>{
+    const code=window.prompt("Paste your backup code:");if(!code)return;
+    try{const obj=JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
+      if(!obj||!obj.tracked){toast("That code doesn't look right");return;}
+      state=obj;save();renderToday();toast("Data restored");
+    }catch(e){toast("Couldn't read that code");}
+  });
+}
+
+/* ---------- AI PROMPT ---------- */
+function copyPlanPrompt(){
+  const foods=state.tracked.map(t=>"- "+t.n);
+  const list=foods.length?foods.join("\n"):"(no target foods added yet — add some from the other tabs)";
+  const prompt=
+`Act as my nutrition coach. Plan my food for TODAY.
+
+Me: 23M, 73kg, ~25% body fat, doing a lean-muscle recomp.
+Daily targets: ~2200 kcal, 150g protein, ~70g fat, ~230g carbs, 35g+ fibre, 3L water.
+Schedule (night shift): wake 11:30am · gym 12–1:30pm · free 1:30–4pm (cook/prep) · work 4pm–3:30am.
+I eat home-style Indian: rice, chicken, eggs, mom's curries, dal, curd, seasonal fruit.
+
+Build 4 meals with rough portions + timing around that schedule, hit the protein and calories, keep it simple home food. Work in as many of my target foods as you can today:
+${list}
+
+End with a quick total for protein and calories.`;
+  copyText(prompt,"Plan request copied — paste it to your AI","Copy this and paste it to your AI to get today's meal plan:");
+}
+function copyText(text,okMsg,promptLabel){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast(okMsg)).catch(()=>window.prompt(promptLabel,text));
+  }else{window.prompt(promptLabel,text);}
+}
+
+/* ---------- NAV ---------- */
+function switchView(v){
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+  document.getElementById("view-"+v).classList.add("active");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.getAttribute("data-view")===v));
+  if(v==="today")renderToday(); else renderDomain(v);
+  window.scrollTo({top:0});
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>switchView(t.getAttribute("data-view"))));
+
+/* ---------- TOAST ---------- */
+let toastT=null;
+function toast(m){const el=document.getElementById("toast");el.textContent=m;el.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove("on"),2000);}
+
+/* ---------- INIT ---------- */
+document.getElementById("dateStamp").textContent=DAYNAME[new Date().getDay()]+" · "+String(new Date().getDate()).padStart(2,"0")+" "+MON[new Date().getMonth()].toUpperCase();
+if(!STORAGE_OK){const w=document.getElementById("storageWarn");if(w)w.style.display="block";}
+renderToday();
+</script>
+</body>
+</html>
